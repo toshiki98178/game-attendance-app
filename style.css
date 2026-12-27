@@ -83,3 +83,7 @@
   #page-dashboard .ranking-heading h2 { font-size: 20px; }
   #page-dashboard .ranking-heading + .table-card { margin-bottom: 28px; }
 }
+
+/* SVG scales responsively without invalid SVG height attributes */
+.chart-wrap { width:100%; min-width:0; overflow:hidden; }
+.chart-wrap svg { display:block; width:100%; height:auto; max-width:100%; }

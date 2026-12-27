@@ -163,7 +163,7 @@ function renderMultiUserChart(series,field,kind){
     const user=series[i];
     legend+=`<span class="chart-legend-item"><i style="background:${user.color}"></i>${escapeHtml(user.name)}</span>`;
   }
-  return `<div class="chart-legend">${legend}</div><svg viewBox="0 0 ${W} ${H}" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ユーザー別ログイン時間グラフ">${grid}${marks}${xlabels}</svg>`;
+  return `<div class="chart-legend">${legend}</div><svg viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ユーザー別ログイン時間グラフ">${grid}${marks}${xlabels}</svg>`;
 }
 function renderCharts(){
   try{
@@ -182,7 +182,7 @@ function renderDashboard(){
   const type=$("period-select").value, month=$("dashboard-month").value;const bounds=periodBounds(type,month);const rows=aggregate(allLogs,bounds);
   renderCharts();
   const total=rows.reduce((a,b)=>a+b.ms,0), days=rows.reduce((a,b)=>a+b.days,0), online=allLogs.filter(l=>!l.end_at).length;
-  $("stat-total").textContent=fmtHours(total);$("stat-online").textContent=online+"人";$("stat-users").textContent=allProfiles.length+"人";$("stat-average").textContent=fmtHours(days?total/days:0);
+  /* Summary KPI cards were intentionally removed from the dashboard layout. */
   $("ranking-period-label").textContent=type==="all"?"累計":type==="week"?"今週":month+" の集計";
   $("ranking-body").innerHTML=rows.map((u,i)=>`<tr><td class="rank">#${i+1}</td><td><strong>${escapeHtml(u.name)}</strong></td><td><strong>${fmtHours(u.ms)}</strong></td><td>${u.days}日</td><td>${fmtHours(u.average)}</td><td class="${u.online?"state-online":"state-offline"}">${u.online?"● 勤務中":"● 未勤務"}</td></tr>`).join("")||`<tr><td colspan="6" class="empty">ユーザーがいません。</td></tr>`;
 }

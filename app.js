@@ -86,8 +86,63 @@ async function deleteLog(id){if(!confirm("この勤怠記録を完全に削除�
 function showApp(){ $("auth-screen").classList.add("hidden");$("app-screen").classList.remove("hidden");}
 function showAuth(){ $("app-screen").classList.add("hidden");$("auth-screen").classList.remove("hidden"); }
 async function boot(){if(!supabaseReady){$("auth-message").textContent="app.js の SUPABASE_URL と SUPABASE_ANON_KEY を設定してください。";return;}const {data:{session}}=await db.auth.getSession();if(session){currentUser=session.user;try{await loadProfile();showApp();await loadData();}catch(e){toast(e.message);}}}
-document.querySelectorAll("[data-auth-tab]").forEach(b=>b.onclick=()=>{authMode=b.dataset.authTab;document.querySelectorAll("[data-auth-tab]").forEach(x=>x.classList.toggle("active",x===b));$("name-field").classList.toggle("hidden",authMode!=="signup");$("auth-submit").textContent=authMode==="signup"?"アカウントを作成":"ログイン";$("auth-password").autocomplete=authMode==="signup"?"new-password":"current-password";$("auth-message").textContent="";});
-$("auth-form").onsubmit=async e=>{e.preventDefault();if(!db){$("auth-message").textContent="Supabaseの接続情報が未設定です。";return;}const email=$("auth-email").value.trim(),password=$("auth-password").value;if(authMode==="signup"){const name=$("auth-name").value.trim();if(!name){$("auth-message").textContent="表示名を入力してください。";return;}const {data,error}=await db.auth.signUp({email,password,options:{data:{display_name:name}}});if(error){$("auth-message").textContent=error.message;return;}if(!data.session){$("auth-message").textContent="確認メールを送信しました。メール内のリンクから認証後、ログインしてください。";return;}currentUser=data.user;}else{const {data,error}=await db.auth.signInWithPassword({email,password});if(error){$("auth-message").textContent=error.message;return;}currentUser=data.user;}try{await loadProfile();showApp();await loadData();}catch(err){$("auth-message").textContent=err.message;}};
+function setAuthView(mode){
+  authMode=mode;
+  const isForgot=mode==="forgot", isReset=mode==="reset";
+  $("auth-form").classList.toggle("hidden",isReset);
+  $("reset-password-form").classList.toggle("hidden",!isReset);
+  $("forgot-password-btn").classList.toggle("hidden",isForgot||isReset||mode==="signup");
+  $("back-to-login").classList.toggle("hidden",mode==="login"||mode==="signup");
+  $("tabs").classList.toggle("hidden",isForgot||isReset);
+  $("name-field").classList.toggle("hidden",mode!=="signup");
+  $("password-field").classList.toggle("hidden",isForgot);
+  $("auth-password").required=!isForgot;
+  $("auth-submit").textContent=mode==="signup"?"アカウントを作成":isForgot?"再設定メールを送信":"ログイン";
+  $("auth-message").textContent="";
+}
+document.querySelectorAll("[data-auth-tab]").forEach(b=>b.onclick=()=>setAuthView(b.dataset.authTab));
+$("forgot-password-btn").onclick=()=>setAuthView("forgot");
+$("back-to-login").onclick=()=>setAuthView("login");
+
+$("auth-form").onsubmit=async e=>{
+  e.preventDefault();
+  if(!db){$("auth-message").textContent="Supabaseの接続情報が未設定です。";return;}
+  const email=$("auth-email").value.trim(),password=$("auth-password").value;
+  if(authMode==="forgot"){
+    const redirectTo=`${window.location.origin}${window.location.pathname}`;
+    const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo});
+    $("auth-message").textContent=error?`メールを送信できませんでした: ${error.message}`:"パスワード再設定メールを送信しました。メール内のリンクを開いてください。";
+    return;
+  }
+  if(authMode==="signup"){
+    const name=$("auth-name").value.trim();
+    if(!name){$("auth-message").textContent="表示名を入力してください。";return;}
+    const {data,error}=await db.auth.signUp({email,password,options:{data:{display_name:name}}});
+    if(error){$("auth-message").textContent=error.message;return;}
+    if(!data.session){$("auth-message").textContent="確認メールを送信しました。メール内のリンクから認証後、ログインしてください。";return;}
+    currentUser=data.user;
+  }else{
+    const {data,error}=await db.auth.signInWithPassword({email,password});
+    if(error){$("auth-message").textContent=error.message;return;}
+    currentUser=data.user;
+  }
+  try{await loadProfile();showApp();await loadData();}catch(err){$("auth-message").textContent=err.message;}
+};
+
+$("reset-password-form").onsubmit=async e=>{
+  e.preventDefault();
+  const password=$("new-password").value, confirm=$("confirm-password").value;
+  if(password.length<6){$("auth-message").textContent="パスワードは6文字以上にしてください。";return;}
+  if(password!==confirm){$("auth-message").textContent="確認用パスワードが一致しません。";return;}
+  const {error}=await db.auth.updateUser({password});
+  if(error){$("auth-message").textContent=`変更できませんでした: ${error.message}`;return;}
+  $("auth-message").textContent="パスワードを変更しました。新しいパスワードでログインできます。";
+  $("reset-password-form").classList.add("hidden");
+  $("back-to-login").classList.remove("hidden");
+  await db.auth.signOut();
+  setAuthView("login");
+  $("auth-message").textContent="パスワードを変更しました。新しいパスワードでログインしてください。";
+};
 $("logout-btn").onclick=async()=>{await db.auth.signOut();currentUser=null;showAuth();};
 $("start-btn").onclick=startWork;$("end-btn").onclick=()=>$("end-dialog").showModal();$("cancel-end").onclick=()=>$("end-dialog").close();
 $("end-form").onsubmit=async e=>{e.preventDefault();const n=Number($("break-minutes").value);if(!Number.isInteger(n)||n<0){toast("休憩時間は0以上の整数で入力してください");return;}$("end-dialog").close();await endWork(n);};
@@ -96,5 +151,10 @@ $("history-month").value=jstMonthValue();$("history-month").onchange=renderAtten
 $("period-select").onchange=()=>{$("dashboard-month").classList.toggle("hidden",$("period-select").value!=="month");renderDashboard();};
 $("dashboard-month").value=jstMonthValue();$("dashboard-month").onchange=renderDashboard;
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x===b));$("page-attendance").classList.toggle("hidden",b.dataset.page!=="attendance");$("page-dashboard").classList.toggle("hidden",b.dataset.page!=="dashboard");$("page-title").textContent=b.dataset.page==="attendance"?"勤怠管理":"ダッシュボード";if(b.dataset.page==="dashboard")renderDashboard();});
-if(supabaseReady){db.auth.onAuthStateChange(async(_event,session)=>{if(!session){currentUser=null;showAuth();}});}
+if(supabaseReady){
+  db.auth.onAuthStateChange(async(event,session)=>{
+    if(event==="PASSWORD_RECOVERY"){showAuth();setAuthView("reset");}
+    else if(!session){currentUser=null;showAuth();}
+  });
+}
 boot();

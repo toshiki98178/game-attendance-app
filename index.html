@@ -18,16 +18,24 @@
       <p class="eyebrow">GAME ATTENDANCE</p>
       <h1>ゲーム勤怠管理</h1>
       <p class="muted">ゲームのログイン時間を、みんなで記録。</p>
-      <div class="tabs">
+      <div class="tabs" id="tabs">
         <button class="tab active" data-auth-tab="login">ログイン</button>
         <button class="tab" data-auth-tab="signup">新規登録</button>
       </div>
       <form id="auth-form">
         <label id="name-field" class="hidden">表示名<input id="auth-name" type="text" maxlength="30" autocomplete="nickname" placeholder="例：プレイヤーA"></label>
         <label>メールアドレス<input id="auth-email" type="email" required autocomplete="email" placeholder="name@example.com"></label>
-        <label>パスワード<input id="auth-password" type="password" required minlength="6" autocomplete="current-password" placeholder="6文字以上"></label>
+        <label id="password-field">パスワード<input id="auth-password" type="password" required minlength="6" autocomplete="current-password" placeholder="6文字以上"></label>
         <button class="primary full" id="auth-submit">ログイン</button>
       </form>
+      <button type="button" id="forgot-password-btn" class="text-link">パスワードを忘れた場合</button>
+      <form id="reset-password-form" class="hidden">
+        <p class="muted">新しいパスワードを設定してください。</p>
+        <label>新しいパスワード<input id="new-password" type="password" required minlength="6" autocomplete="new-password" placeholder="6文字以上"></label>
+        <label>新しいパスワード（確認）<input id="confirm-password" type="password" required minlength="6" autocomplete="new-password" placeholder="もう一度入力"></label>
+        <button class="primary full" type="submit">パスワードを変更する</button>
+      </form>
+      <button type="button" id="back-to-login" class="text-link hidden">ログイン画面に戻る</button>
       <p id="auth-message" class="message"></p>
     </div>
   </div>

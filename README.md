@@ -39,3 +39,10 @@ Supabase URL / anon key / service role key はデプロイ環境の標準環境�
 - メール通知はEdge Functionのセットアップ完了後に有効になります。
 - メール通知先が1000人を超える場合はページング処理の追加が必要です。
 - メールアドレスの公開を避けるため、profilesには表示名のみ保存します。
+
+
+## パスワード再設定
+- アプリのログイン画面で「パスワードを忘れた場合」を選び、登録メールアドレスを送信。
+- Supabase Authから届くメールのリンクを開き、新しいパスワードを設定。
+- Supabase Dashboard > Authentication > URL Configuration の Redirect URLs に、開発URLとGitHub Pages URLを登録しておく。
+- Authentication > Email Templates の Reset Password テンプレートを必要に応じて日本語に編集する。

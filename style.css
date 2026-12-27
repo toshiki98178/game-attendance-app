@@ -43,3 +43,6 @@
   th, td { padding: 12px 13px; }
   .footnote { line-height: 1.7; }
 }
+
+.text-link{display:block;margin:14px auto 0;padding:6px 8px;background:transparent;color:#9eafff;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.text-link:hover{color:#c6ceff}

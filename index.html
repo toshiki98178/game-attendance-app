@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111827">
+  <title>Game Attendance | 勤怠管理</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div id="auth-screen" class="auth-wrap">
+    <div class="auth-card">
+      <div class="brand-mark">GA</div>
+      <p class="eyebrow">GAME ATTENDANCE</p>
+      <h1>ゲーム勤怠管理</h1>
+      <p class="muted">ゲームのログイン時間を、みんなで記録。</p>
+      <div class="tabs">
+        <button class="tab active" data-auth-tab="login">ログイン</button>
+        <button class="tab" data-auth-tab="signup">新規登録</button>
+      </div>
+      <form id="auth-form">
+        <label id="name-field" class="hidden">表示名<input id="auth-name" type="text" maxlength="30" autocomplete="nickname" placeholder="例：プレイヤーA"></label>
+        <label>メールアドレス<input id="auth-email" type="email" required autocomplete="email" placeholder="name@example.com"></label>
+        <label>パスワード<input id="auth-password" type="password" required minlength="6" autocomplete="current-password" placeholder="6文字以上"></label>
+        <button class="primary full" id="auth-submit">ログイン</button>
+      </form>
+      <p id="auth-message" class="message"></p>
+    </div>
+  </div>
+
+  <div id="app-screen" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark small">GA</span><span>Game Attendance</span></div>
+      <button class="nav-btn active" data-page="attendance"><span>◷</span> 勤怠管理</button>
+      <button class="nav-btn" data-page="dashboard"><span>▥</span> ダッシュボード</button>
+      <div class="sidebar-bottom">
+        <div class="user-mini"><div class="avatar" id="avatar">U</div><div><strong id="side-name">ユーザー</strong><small id="side-email"></small></div></div>
+        <button id="logout-btn" class="logout">ログアウト ↗</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div><p class="eyebrow">GAME ATTENDANCE</p><h1 id="page-title">勤怠管理</h1></div>
+        <div class="top-user"><span class="live-dot"></span><span id="header-name"></span></div>
+      </header>
+
+      <section id="page-attendance" class="page">
+        <div class="welcome-row">
+          <div><p class="muted" id="today-label"></p><h2>今日のプレイ状況</h2></div>
+          <span class="day-chip">集計日 4:00 기준</span>
+        </div>
+        <div class="status-card">
+          <div class="status-top"><span class="status-label">現在のステータス</span><span id="status-pill" class="pill idle">未ログイン</span></div>
+          <div class="timer" id="live-timer">00:00:00</div>
+          <p class="muted" id="status-detail">ゲームを開始するときに始業してください。</p>
+          <div class="action-row">
+            <button id="start-btn" class="primary">▶ 始業する</button>
+            <button id="end-btn" class="danger hidden">■ 終業する</button>
+          </div>
+        </div>
+        <div class="section-heading"><div><p class="eyebrow">MY RECORDS</p><h2>勤怠履歴</h2></div><input id="history-month" type="month"></div>
+        <div class="table-card">
+          <div class="table-scroll"><table><thead><tr><th>集計日</th><th>始業</th><th>終業</th><th>休憩</th><th>ログイン時間</th><th></th></tr></thead><tbody id="history-body"><tr><td colspan="6" class="empty">読み込み中...</td></tr></tbody></table></div>
+        </div>
+        <p class="footnote">※ ログイン時間は休憩時間を含みます。4:00をまたぐ記録は日別集計時に分割されます。</p>
+      </section>
+
+      <section id="page-dashboard" class="page hidden">
+        <div class="section-heading"><div><p class="eyebrow">COMMUNITY OVERVIEW</p><h2>全体ダッシュボード</h2></div>
+          <div class="filters"><select id="period-select"><option value="all">累計</option><option value="month">月別</option><option value="week">今週</option></select><input id="dashboard-month" type="month" class="hidden"></div>
+        </div>
+        <div class="stats-grid">
+          <article class="stat-card"><span>全員の総ログイン時間</span><strong id="stat-total">—</strong><small>選択期間</small></article>
+          <article class="stat-card"><span>ログイン中</span><strong id="stat-online">—</strong><small>現在ゲーム中の人数</small></article>
+          <article class="stat-card"><span>参加ユーザー</span><strong id="stat-users">—</strong><small>登録ユーザー数</small></article>
+          <article class="stat-card"><span>全体平均</span><strong id="stat-average">—</strong><small>ログインした日あたり</small></article>
+        </div>
+        <div class="section-heading ranking-heading"><div><p class="eyebrow">LEADERBOARD</p><h2>ユーザーランキング</h2></div><span class="muted" id="ranking-period-label"></span></div>
+        <div class="table-card"><div class="table-scroll"><table><thead><tr><th>順位</th><th>ユーザー</th><th>総ログイン時間</th><th>日数</th><th>平均 / 日</th><th>状態</th></tr></thead><tbody id="ranking-body"><tr><td colspan="6" class="empty">読み込み中...</td></tr></tbody></table></div></div>
+        <p class="footnote">週の集計は月曜日4:00から翌週月曜日4:00まで。月の集計は毎月1日4:00から翌月1日4:00までです。</p>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="end-dialog" class="modal">
+    <form method="dialog" id="end-form">
+      <p class="eyebrow">END SESSION</p><h2>終業しますか？</h2>
+      <p class="muted">休憩時間を分単位で入力してください。休憩時間もログイン時間に含まれます。</p>
+      <label>休憩時間（分）<input id="break-minutes" type="number" min="0" step="1" value="0"></label>
+      <div class="modal-actions"><button type="button" class="secondary" id="cancel-end">キャンセル</button><button type="submit" class="danger">終業を確定</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="edit-dialog" class="modal">
+    <form method="dialog" id="edit-form">
+      <p class="eyebrow">EDIT RECORD</p><h2>勤怠記録を編集</h2>
+      <input type="hidden" id="edit-id">
+      <label>始業日時<input id="edit-start" type="datetime-local" required></label>
+      <label>終業日時<input id="edit-end" type="datetime-local"></label>
+      <label>休憩時間（分）<input id="edit-break" type="number" min="0" step="1" value="0"></label>
+      <p class="muted tiny">終業日時を空欄にすると勤務中の記録になります。</p>
+      <div class="modal-actions"><button type="button" class="secondary" id="cancel-edit">キャンセル</button><button type="submit" class="primary">保存する</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>

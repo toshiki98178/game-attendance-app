@@ -104,52 +104,79 @@ function makeUserDailySeries(){
   })};
 }
 function renderMultiUserChart(series,field,kind){
-  const points=series[0]?.points||[];
-  if(!series.length)return `<p class="empty">表示できるユーザーがいません。</p>`;
+  if(!series || !series.length)return `<p class="empty">表示できるユーザーがいません。</p>`;
+  const points=series[0].points||[];
+  if(!points.length)return `<p class="empty">グラフに表示するデータがありません。</p>`;
   const W=900,H=300,L=64,R=20,T=18,B=44,plotW=W-L-R,plotH=H-T-B;
-  const values=series.flatMap(s=>s.points.map(p=>p[field]/3600000));
-  const maxValue=Math.max(1,...values);
-  const niceStep=maxValue<=5?1:maxValue<=20?5:maxValue<=50?10:maxValue<=100?20:Math.ceil(maxValue/5/10)*10;
+  let maxValue=1;
+  for(let u=0;u<series.length;u++){
+    for(let i=0;i<series[u].points.length;i++){
+      const value=Number(series[u].points[i][field]||0)/3600000;
+      if(value>maxValue)maxValue=value;
+    }
+  }
+  const niceStep=maxValue<=5?1:maxValue<=20?5:maxValue<=50?10:maxValue<=100?20:Math.ceil(maxValue/50)*10;
   const top=Math.max(niceStep,Math.ceil(maxValue/niceStep)*niceStep);
-  const x=i=>L+(i/(Math.max(1,points.length-1)))*plotW;
-  const y=v=>T+plotH-(v/top)*plotH;
+  const x=function(i){return L+(i/Math.max(1,points.length-1))*plotW;};
+  const y=function(v){return T+plotH-(v/top)*plotH;};
   let grid="";
   for(let v=0;v<=top;v+=niceStep){
     const yy=y(v);
     grid+=`<line class="chart-grid" x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}"/><text class="chart-axis" x="${L-10}" y="${yy+4}" text-anchor="end">${v}</text>`;
   }
   let xlabels="";
-  points.forEach((p,i)=>{
+  for(let i=0;i<points.length;i++){
     if(i%5===0||i===points.length-1){
-      const label=p.key.slice(5).replace("-","/");
+      const label=points[i].key.slice(5).replace("-","/");
       xlabels+=`<text class="chart-axis" x="${x(i)}" y="${H-14}" text-anchor="middle">${label}</text>`;
     }
-  });
+  }
   let marks="";
   if(kind==="bar"){
     const groupWidth=plotW/points.length*.78;
     const barWidth=Math.max(1.5,Math.min(14,groupWidth/series.length));
-    series.forEach((user,uIndex)=>{
-      marks+=user.points.map((p,i)=>{
-        const val=p[field]/3600000,xx=x(i)-groupWidth/2+uIndex*barWidth,yy=y(val),hh=T+plotH-yy;
-        return `<rect x="${xx.toFixed(1)}" y="${yy.toFixed(1)}" width="${Math.max(1,barWidth-1).toFixed(1)}" height="${Math.max(0,hh).toFixed(1)}" rx="2" fill="${user.color}"><title>${escapeHtml(user.name)} / ${p.key}: ${fmtHours(p[field])}</title></rect>`;
-      }).join("");
-    });
+    for(let u=0;u<series.length;u++){
+      const user=series[u];
+      for(let i=0;i<user.points.length;i++){
+        const p=user.points[i],val=Number(p[field]||0)/3600000;
+        const xx=x(i)-groupWidth/2+u*barWidth,yy=y(val),hh=T+plotH-yy;
+        marks+=`<rect x="${xx.toFixed(1)}" y="${yy.toFixed(1)}" width="${Math.max(1,barWidth-1).toFixed(1)}" height="${Math.max(0,hh).toFixed(1)}" rx="2" fill="${user.color}"><title>${escapeHtml(user.name)} / ${p.key}: ${fmtHours(p[field])}</title></rect>`;
+      }
+    }
   }else{
-    series.forEach(user=>{
-      const coords=user.points.map((p,i)=>[x(i),y(p[field]/3600000)]);
-      const path=coords.map((p,i)=>`${i?"L":"M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+    for(let u=0;u<series.length;u++){
+      const user=series[u];
+      let path="";
+      for(let i=0;i<user.points.length;i++){
+        const p=user.points[i],xx=x(i),yy=y(Number(p[field]||0)/3600000);
+        path+=(i?" L":"M")+xx.toFixed(1)+","+yy.toFixed(1);
+      }
       marks+=`<path d="${path}" fill="none" stroke="${user.color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
-      marks+=coords.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${user.color}"><title>${escapeHtml(user.name)} / ${user.points[i].key}: ${fmtHours(user.points[i][field])}</title></circle>`).join("");
-    });
+      for(let i=0;i<user.points.length;i++){
+        const p=user.points[i],xx=x(i),yy=y(Number(p[field]||0)/3600000);
+        marks+=`<circle cx="${xx}" cy="${yy}" r="3" fill="${user.color}"><title>${escapeHtml(user.name)} / ${p.key}: ${fmtHours(p[field])}</title></circle>`;
+      }
+    }
   }
-  const legend=series.map(u=>`<span class="chart-legend-item"><i style="background:${u.color}"></i>${escapeHtml(u.name)}</span>`).join("");
-  return `<div class="chart-legend">${legend}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="ユーザー別ログイン時間グラフ">${grid}${marks}${xlabels}</svg>`;
+  let legend="";
+  for(let i=0;i<series.length;i++){
+    const user=series[i];
+    legend+=`<span class="chart-legend-item"><i style="background:${user.color}"></i>${escapeHtml(user.name)}</span>`;
+  }
+  return `<div class="chart-legend">${legend}</div><svg viewBox="0 0 ${W} ${H}" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ユーザー別ログイン時間グラフ">${grid}${marks}${xlabels}</svg>`;
 }
 function renderCharts(){
-  const {users}=makeUserDailySeries();
-  $("daily-chart").innerHTML=renderMultiUserChart(users,"daily","bar");
-  $("cumulative-chart").innerHTML=renderMultiUserChart(users,"cumulative","line");
+  try{
+    const result=makeUserDailySeries();
+    const users=result && result.users ? result.users : [];
+    $("daily-chart").innerHTML=renderMultiUserChart(users,"daily","bar");
+    $("cumulative-chart").innerHTML=renderMultiUserChart(users,"cumulative","line");
+  }catch(error){
+    console.error("Chart rendering error:",error);
+    const message='<p class="empty">グラフを表示できませんでした。ページを再読み込みしてください。</p>';
+    $("daily-chart").innerHTML=message;
+    $("cumulative-chart").innerHTML=message;
+  }
 }
 function renderDashboard(){
   const type=$("period-select").value, month=$("dashboard-month").value;const bounds=periodBounds(type,month);const rows=aggregate(allLogs,bounds);

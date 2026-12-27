@@ -235,7 +235,7 @@ $("auth-form").onsubmit=async e=>{
   if(authMode==="signup"){
     const name=$("auth-name").value.trim();
     if(!name){$("auth-message").textContent="表示名を入力してください。";return;}
-    const {data,error}=await db.auth.signUp({email,password,options:{data:{display_name:name}}});
+    const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo: `${window.location.origin}${window.location.pathname}`,data:{display_name:name}}});
     if(error){$("auth-message").textContent=error.message;return;}
     if(!data.session){$("auth-message").textContent="確認メールを送信しました。メール内のリンクから認証後、ログインしてください。";return;}
     currentUser=data.user;

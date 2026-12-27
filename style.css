@@ -72,3 +72,14 @@
 .chart-wrap { width:100%; min-width:0; overflow:hidden; }
 .chart-wrap svg { display:block; width:100%; max-width:100%; height:auto; }
 .chart-legend { max-width:100%; }
+
+/* Dashboard layout: leaderboard replaces the four summary cards */
+#page-dashboard .ranking-heading { margin-top: 26px; }
+#page-dashboard .ranking-heading + .table-card { margin-bottom: 34px; }
+#page-dashboard .table-scroll { overflow-x: auto; }
+#page-dashboard .table-scroll table { min-width: 680px; }
+@media (max-width: 520px) {
+  #page-dashboard .ranking-heading { margin-top: 20px; }
+  #page-dashboard .ranking-heading h2 { font-size: 20px; }
+  #page-dashboard .ranking-heading + .table-card { margin-bottom: 28px; }
+}

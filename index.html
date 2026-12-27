@@ -82,12 +82,9 @@
         <div class="section-heading"><div><p class="eyebrow">COMMUNITY OVERVIEW</p><h2>全体ダッシュボード</h2></div>
           <div class="filters"><select id="period-select"><option value="all">累計</option><option value="month">月別</option><option value="week">今週</option></select><input id="dashboard-month" type="month" class="hidden"></div>
         </div>
-        <div class="stats-grid">
-          <article class="stat-card"><span>全員の総ログイン時間</span><strong id="stat-total">—</strong><small>選択期間</small></article>
-          <article class="stat-card"><span>ログイン中</span><strong id="stat-online">—</strong><small>現在ゲーム中の人数</small></article>
-          <article class="stat-card"><span>参加ユーザー</span><strong id="stat-users">—</strong><small>登録ユーザー数</small></article>
-          <article class="stat-card"><span>全体平均</span><strong id="stat-average">—</strong><small>ログインした日あたり</small></article>
-        </div>
+        <div class="section-heading ranking-heading"><div><p class="eyebrow">LEADERBOARD</p><h2>ユーザーランキング</h2></div><span class="muted" id="ranking-period-label"></span></div>
+        <div class="table-card"><div class="table-scroll"><table><thead><tr><th>順位</th><th>ユーザー</th><th>総ログイン時間</th><th>日数</th><th>平均 / 日</th><th>状態</th></tr></thead><tbody id="ranking-body"><tr><td colspan="6" class="empty">読み込み中...</td></tr></tbody></table></div></div>
+        <p class="footnote">週の集計は月曜日4:00から翌週月曜日4:00まで。月の集計は毎月1日4:00から翌月1日4:00までです。</p>
         <div class="section-heading chart-section-heading"><div><p class="eyebrow">LAST 30 DAYS</p><h2>日別ログイン時間</h2></div><span class="muted">ユーザー別・直近30日</span></div>
         <article class="chart-card">
           <div class="chart-title"><strong>その日のログイン時間</strong><span>単位：時間</span></div>
@@ -98,9 +95,6 @@
           <div class="chart-title"><strong>日ごとの累計ログイン時間</strong><span>単位：時間</span></div>
           <div id="cumulative-chart" class="chart-wrap" role="img" aria-label="ユーザー別の全期間累計ログイン時間グラフ。直近30日を表示"><p class="empty">グラフを読み込み中...</p></div>
         </article>
-        <div class="section-heading ranking-heading"><div><p class="eyebrow">LEADERBOARD</p><h2>ユーザーランキング</h2></div><span class="muted" id="ranking-period-label"></span></div>
-        <div class="table-card"><div class="table-scroll"><table><thead><tr><th>順位</th><th>ユーザー</th><th>総ログイン時間</th><th>日数</th><th>平均 / 日</th><th>状態</th></tr></thead><tbody id="ranking-body"><tr><td colspan="6" class="empty">読み込み中...</td></tr></tbody></table></div></div>
-        <p class="footnote">週の集計は月曜日4:00から翌週月曜日4:00まで。月の集計は毎月1日4:00から翌月1日4:00までです。</p>
       </section>
     </main>
   </div>

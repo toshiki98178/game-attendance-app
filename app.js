@@ -61,8 +61,99 @@ function renderAttendance(){
   $("history-body").querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>deleteLog(b.dataset.delete));
 }
 function updateTimer(){if(timerHandle)clearInterval(timerHandle);const tick=()=>{$("live-timer").textContent=activeLog?fmtDuration(Date.now()-new Date(activeLog.start_at).getTime()):"00:00:00";};tick();if(activeLog)timerHandle=setInterval(tick,1000);}
+function dateKeyJst(date){return jstWallClock(date).toISOString().slice(0,10);}
+function addDaysKey(key,amount){const [y,m,d]=key.split("-").map(Number);const x=new Date(Date.UTC(y,m-1,d+amount));return `${x.getUTCFullYear()}-${pad(x.getUTCMonth()+1)}-${pad(x.getUTCDate())}`;}
+const chartPalette=["#ef5350","#43a047","#4285f4","#ab47bc","#ff9800","#26a69a","#ec407a","#78909c","#8d6e63","#7e57c2"];
+function makeUserDailySeries(){
+  const todayKey=dateKeyJst(dayStart(new Date()));
+  const keys=Array.from({length:30},(_,i)=>addDaysKey(todayKey,i-29));
+  const firstStart=new Date(Date.UTC(...keys[0].split("-").map(Number).map((v,i)=>i===1?v-1:v),-5));
+  const users=allProfiles.map((profile,index)=>({
+    id:profile.id,
+    name:profile.display_name||"ユーザー",
+    color:chartPalette[index%chartPalette.length],
+    daily:new Map(keys.map(k=>[k,0])),
+    beforeWindow:0
+  }));
+  const byId=new Map(users.map(u=>[u.id,u]));
+  for(const log of allLogs){
+    if(!log.end_at)continue;
+    const user=byId.get(log.user_id);if(!user)continue;
+    const start=new Date(log.start_at),end=new Date(log.end_at);if(!(end>start))continue;
+    let bucket=dayStart(start);
+    while(bucket<end){
+      const next=new Date(bucket.getTime()+86400000);
+      const overlapStart=new Date(Math.max(start.getTime(),bucket.getTime()));
+      const overlapEnd=new Date(Math.min(end.getTime(),next.getTime()));
+      if(overlapEnd>overlapStart){
+        const ms=overlapEnd-overlapStart,key=dateKeyJst(bucket);
+        if(user.daily.has(key))user.daily.set(key,user.daily.get(key)+ms);
+        else if(bucket<firstStart)user.beforeWindow+=ms;
+      }
+      bucket=next;
+    }
+  }
+  return {keys,users:users.map(u=>{
+    let cumulative=u.beforeWindow;
+    const points=keys.map(key=>{
+      const daily=u.daily.get(key)||0;
+      cumulative+=daily;
+      return {key,daily,cumulative};
+    });
+    return {...u,points};
+  })};
+}
+function renderMultiUserChart(series,field,kind){
+  const points=series[0]?.points||[];
+  if(!series.length)return `<p class="empty">表示できるユーザーがいません。</p>`;
+  const W=900,H=300,L=64,R=20,T=18,B=44,plotW=W-L-R,plotH=H-T-B;
+  const values=series.flatMap(s=>s.points.map(p=>p[field]/3600000));
+  const maxValue=Math.max(1,...values);
+  const niceStep=maxValue<=5?1:maxValue<=20?5:maxValue<=50?10:maxValue<=100?20:Math.ceil(maxValue/5/10)*10;
+  const top=Math.max(niceStep,Math.ceil(maxValue/niceStep)*niceStep);
+  const x=i=>L+(i/(Math.max(1,points.length-1)))*plotW;
+  const y=v=>T+plotH-(v/top)*plotH;
+  let grid="";
+  for(let v=0;v<=top;v+=niceStep){
+    const yy=y(v);
+    grid+=`<line class="chart-grid" x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}"/><text class="chart-axis" x="${L-10}" y="${yy+4}" text-anchor="end">${v}</text>`;
+  }
+  let xlabels="";
+  points.forEach((p,i)=>{
+    if(i%5===0||i===points.length-1){
+      const label=p.key.slice(5).replace("-","/");
+      xlabels+=`<text class="chart-axis" x="${x(i)}" y="${H-14}" text-anchor="middle">${label}</text>`;
+    }
+  });
+  let marks="";
+  if(kind==="bar"){
+    const groupWidth=plotW/points.length*.78;
+    const barWidth=Math.max(1.5,Math.min(14,groupWidth/series.length));
+    series.forEach((user,uIndex)=>{
+      marks+=user.points.map((p,i)=>{
+        const val=p[field]/3600000,xx=x(i)-groupWidth/2+uIndex*barWidth,yy=y(val),hh=T+plotH-yy;
+        return `<rect x="${xx.toFixed(1)}" y="${yy.toFixed(1)}" width="${Math.max(1,barWidth-1).toFixed(1)}" height="${Math.max(0,hh).toFixed(1)}" rx="2" fill="${user.color}"><title>${escapeHtml(user.name)} / ${p.key}: ${fmtHours(p[field])}</title></rect>`;
+      }).join("");
+    });
+  }else{
+    series.forEach(user=>{
+      const coords=user.points.map((p,i)=>[x(i),y(p[field]/3600000)]);
+      const path=coords.map((p,i)=>`${i?"L":"M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+      marks+=`<path d="${path}" fill="none" stroke="${user.color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+      marks+=coords.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${user.color}"><title>${escapeHtml(user.name)} / ${user.points[i].key}: ${fmtHours(user.points[i][field])}</title></circle>`).join("");
+    });
+  }
+  const legend=series.map(u=>`<span class="chart-legend-item"><i style="background:${u.color}"></i>${escapeHtml(u.name)}</span>`).join("");
+  return `<div class="chart-legend">${legend}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="ユーザー別ログイン時間グラフ">${grid}${marks}${xlabels}</svg>`;
+}
+function renderCharts(){
+  const {users}=makeUserDailySeries();
+  $("daily-chart").innerHTML=renderMultiUserChart(users,"daily","bar");
+  $("cumulative-chart").innerHTML=renderMultiUserChart(users,"cumulative","line");
+}
 function renderDashboard(){
   const type=$("period-select").value, month=$("dashboard-month").value;const bounds=periodBounds(type,month);const rows=aggregate(allLogs,bounds);
+  renderCharts();
   const total=rows.reduce((a,b)=>a+b.ms,0), days=rows.reduce((a,b)=>a+b.days,0), online=allLogs.filter(l=>!l.end_at).length;
   $("stat-total").textContent=fmtHours(total);$("stat-online").textContent=online+"人";$("stat-users").textContent=allProfiles.length+"人";$("stat-average").textContent=fmtHours(days?total/days:0);
   $("ranking-period-label").textContent=type==="all"?"累計":type==="week"?"今週":month+" の集計";

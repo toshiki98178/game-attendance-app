@@ -46,3 +46,24 @@
 
 .text-link{display:block;margin:14px auto 0;padding:6px 8px;background:transparent;color:#9eafff;font-size:12px;text-decoration:underline;text-underline-offset:3px}
 .text-link:hover{color:#c6ceff}
+
+/* Dashboard charts */
+.chart-section-heading{margin-top:30px;margin-bottom:12px;align-items:end}
+.chart-card{min-width:0;width:100%;padding:18px 18px 12px;background:#121b2e;border:1px solid #25334f;border-radius:16px;margin-bottom:24px;overflow:hidden}
+.chart-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;color:#e5ebf8;font-size:13px}
+.chart-title span{font-size:10px;color:#8290aa;white-space:nowrap}
+.chart-wrap{width:100%;min-width:0;overflow:hidden}
+.chart-wrap svg{display:block;width:100%;height:auto;overflow:visible}
+.chart-wrap .chart-grid{stroke:#2a3854;stroke-width:1;stroke-dasharray:3 5}
+.chart-wrap .chart-axis{fill:#8290aa;font-size:11px;font-family:inherit}
+.chart-wrap .chart-line{fill:none;stroke:#8292ff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.chart-wrap .chart-area{fill:url(#chartAreaGradient);opacity:.28}
+.chart-wrap .chart-dot{fill:#aeb8ff;stroke:#121b2e;stroke-width:2}
+.chart-wrap .chart-bar{fill:#7182f5;opacity:.88}
+.chart-wrap .chart-bar:hover{fill:#aab5ff}
+@media(max-width:520px){.chart-card{padding:14px 9px 10px}.chart-title{padding:0 5px}.chart-wrap .chart-axis{font-size:10px}.chart-section-heading{margin-top:24px}}
+
+.chart-legend{display:flex;flex-wrap:wrap;gap:8px 16px;padding:0 4px 12px}
+.chart-legend-item{display:inline-flex;align-items:center;gap:7px;color:#aab6d0;font-size:12px}
+.chart-legend-item i{display:inline-block;width:10px;height:10px;border-radius:50%;flex:0 0 10px}
+.chart-wrap svg{display:block;width:100%;height:auto;overflow:visible}
